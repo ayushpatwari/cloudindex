@@ -1,0 +1,11 @@
+{
+  "version":6,
+  "cmakeMinimumRequired":{"major":3,"minor":28,"patch":0},
+  "configurePresets":[
+    {"name":"windows-debug","generator":"MinGW Makefiles","binaryDir":"${sourceDir}/build/debug","cacheVariables":{"CMAKE_BUILD_TYPE":"Debug","CMAKE_CXX_COMPILER":"C:/msys64/ucrt64/bin/g++.exe","CMAKE_MAKE_PROGRAM":"C:/msys64/ucrt64/bin/mingw32-make.exe","CMAKE_EXPORT_COMPILE_COMMANDS":true},"environment":{"PATH":"C:/msys64/ucrt64/bin;$penv{PATH}"}},
+    {"name":"windows-release","inherits":"windows-debug","binaryDir":"${sourceDir}/build/release","cacheVariables":{"CMAKE_BUILD_TYPE":"Release"}},
+    {"name":"windows-headless","inherits":"windows-debug","binaryDir":"${sourceDir}/build/headless","cacheVariables":{"CLOUDINDEX_BUILD_VISUALIZER":false,"CLOUDINDEX_BUILD_BENCHMARKS":false}}
+  ],
+  "buildPresets":[{"name":"windows-debug","configurePreset":"windows-debug"},{"name":"windows-release","configurePreset":"windows-release"},{"name":"windows-headless","configurePreset":"windows-headless"}],
+  "testPresets":[{"name":"windows-debug","configurePreset":"windows-debug","output":{"outputOnFailure":true}},{"name":"windows-headless","configurePreset":"windows-headless","output":{"outputOnFailure":true}}]
+}

@@ -1,0 +1,17 @@
+/build/
+/.tools/
+/CMakeUserPresets.json
+/.cache/
+/compile_commands.json
+/datasets/*
+!/datasets/README.md
+/benchmark-results/
+*.csv
+*.bin
+*.pcd
+*.ply
+*.log
+*.exe
+*.dll
+*.o
+*.obj

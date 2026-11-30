@@ -1,0 +1,25 @@
+name: C++ infrastructure
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        mode: [release, sanitized]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libxrandr-dev libxcursor-dev libxi-dev libudev-dev libgl1-mesa-dev libfreetype-dev xvfb
+      - name: Configure
+        shell: bash
+        run: |
+          if [ "${{ matrix.mode }}" = sanitized ]; then
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCLOUDINDEX_BUILD_VISUALIZER=OFF -DCLOUDINDEX_BUILD_BENCHMARKS=OFF -DCLOUDINDEX_ENABLE_SANITIZERS=ON
+          else
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          fi
+      - run: cmake --build build --parallel 2
+      - run: ctest --test-dir build --output-on-failure
+      - if: matrix.mode == 'release'
+        run: build/bin/cloudindex_benchmarks --benchmark_min_time=0.01s
+      - if: matrix.mode == 'release'
+        run: xvfb-run -a build/bin/cloudindex_visualizer --smoke-test

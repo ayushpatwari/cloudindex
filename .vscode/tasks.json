@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {"label":"CloudIndex: configure", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/cmake.exe", "args":["--preset","windows-debug"], "options":{"cwd":"${workspaceFolder}"}, "problemMatcher":[]},
+    {"label":"CloudIndex: build", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/cmake.exe", "args":["--build","--preset","windows-debug","--parallel","4"], "options":{"cwd":"${workspaceFolder}"}, "dependsOn":"CloudIndex: configure", "problemMatcher":["$gcc"], "group":{"kind":"build","isDefault":true}},
+    {"label":"CloudIndex: test", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/ctest.exe", "args":["--preset","windows-debug"], "options":{"cwd":"${workspaceFolder}","env":{"PATH":"C:/msys64/ucrt64/bin;${env:PATH}"}}, "dependsOn":"CloudIndex: build", "problemMatcher":[]}
+  ]
+}
