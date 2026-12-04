@@ -3,7 +3,7 @@ project(CloudIndex VERSION 0.1.0 LANGUAGES CXX)
 include(FetchContent)
 include(CTest)
 option(CLOUDINDEX_BUILD_VISUALIZER "Build the SFML window" ON)
-option(CLOUDINDEX_BUILD_BENCHMARKS "Build infrastructure benchmark" ON)
+option(CLOUDINDEX_BUILD_BENCHMARKS "Build spatial search benchmarks" ON)
 option(CLOUDINDEX_ENABLE_SANITIZERS "Enable ASan and UBSan (Linux GCC/Clang)" OFF)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
@@ -24,25 +24,49 @@ if(CLOUDINDEX_ENABLE_SANITIZERS)
     endif()
 endif()
 
-# An interface target keeps the core empty until the learner adds implementation files.
-# Convert to STATIC and add sources when the first compiled core module is needed.
-add_library(cloudindex_core INTERFACE)
+# Compile learner-written core modules independently of the graphics layer.
+add_library(cloudindex_core STATIC src/core/kdtree.cpp
+        src/core/quadtree.cpp)
 add_library(CloudIndex::Core ALIAS cloudindex_core)
-target_include_directories(cloudindex_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_link_libraries(cloudindex_core INTERFACE cloudindex_options)
+target_include_directories(cloudindex_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_link_libraries(cloudindex_core PUBLIC cloudindex_options)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Static dependencies")
 if(CLOUDINDEX_BUILD_VISUALIZER)
     set(SFML_BUILD_AUDIO OFF CACHE BOOL "Unused" FORCE)
     set(SFML_BUILD_NETWORK OFF CACHE BOOL "Unused" FORCE)
+    set(cloudindex_sfml_patch)
+    if(APPLE)
+        list(APPEND cloudindex_sfml_patch PATCH_COMMAND
+            "${CMAKE_COMMAND}" "-DSFML_SOURCE_DIR=<SOURCE_DIR>"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/PatchSfmlMacOS.cmake")
+    endif()
     FetchContent_Declare(SFML
         GIT_REPOSITORY https://github.com/SFML/SFML.git
-        GIT_TAG 0fa201c969e48ecc253581c5841ce73f44d42f49) # 3.0.2
+        GIT_TAG 0fa201c969e48ecc253581c5841ce73f44d42f49 # 3.0.2
+        ${cloudindex_sfml_patch})
     FetchContent_MakeAvailable(SFML)
     add_executable(cloudindex_visualizer apps/visualizer/main.cpp)
+    if(APPLE)
+        set_target_properties(cloudindex_visualizer PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_GUI_IDENTIFIER "org.cloudindex.visualizer")
+    endif()
     target_link_libraries(cloudindex_visualizer PRIVATE CloudIndex::Core SFML::Graphics)
     target_compile_definitions(cloudindex_visualizer PRIVATE
         CLOUDINDEX_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+
+    find_package(OpenGL REQUIRED)
+    add_executable(cloudindex_visualizer_3d apps/visualizer3d/main.cpp)
+    target_link_libraries(cloudindex_visualizer_3d PRIVATE CloudIndex::Core SFML::Graphics OpenGL::GL)
+    target_compile_definitions(cloudindex_visualizer_3d PRIVATE
+        CLOUDINDEX_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
+    if(APPLE)
+        target_compile_definitions(cloudindex_visualizer_3d PRIVATE GL_SILENCE_DEPRECATION)
+        set_target_properties(cloudindex_visualizer_3d PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_GUI_IDENTIFIER "org.cloudindex.visualizer3d")
+    endif()
 endif()
 
 if(BUILD_TESTING)
@@ -52,7 +76,15 @@ if(BUILD_TESTING)
         GIT_REPOSITORY https://github.com/google/googletest.git
         GIT_TAG b514bdc898e2951020cbdca1304b75f5950d1f59) # 1.15.2
     FetchContent_MakeAvailable(googletest)
-    add_executable(cloudindex_tests tests/smoke_test.cpp)
+    add_executable(cloudindex_tests
+        tests/smoke_test.cpp
+        tests/kdtree_construction_test.cpp
+        tests/search_test.cpp
+        tests/quadtree_test.cpp
+        tests/dimensions_test.cpp
+        tests/octree_test.cpp
+        tests/orbit_camera_test.cpp)
+    target_include_directories(cloudindex_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/apps/visualizer3d")
     target_link_libraries(cloudindex_tests PRIVATE CloudIndex::Core GTest::gtest_main)
     include(GoogleTest)
     gtest_discover_tests(cloudindex_tests DISCOVERY_MODE PRE_TEST)
@@ -66,6 +98,7 @@ if(CLOUDINDEX_BUILD_BENCHMARKS)
         GIT_REPOSITORY https://github.com/google/benchmark.git
         GIT_TAG 31c66f47f60d06790a4885a261d682ba339bd100) # 1.9.4
     FetchContent_MakeAvailable(googlebenchmark)
-    add_executable(cloudindex_benchmarks benchmarks/smoke_benchmark.cpp)
+    add_executable(cloudindex_benchmarks benchmarks/search_benchmark.cpp
+            include/cloudindex/quadtree.hpp)
     target_link_libraries(cloudindex_benchmarks PRIVATE CloudIndex::Core benchmark::benchmark_main)
 endif()

@@ -1,11 +1,61 @@
 {
-  "version":"0.2.0",
-  "configurations":[{
-    "name":"Debug CloudIndex", "type":"cppdbg", "request":"launch",
-    "program":"${workspaceFolder}/build/debug/bin/cloudindex_visualizer.exe",
-    "cwd":"${workspaceFolder}", "args":[], "stopAtEntry":false,
-    "MIMode":"gdb", "miDebuggerPath":"C:/msys64/ucrt64/bin/gdb.exe",
-    "environment":[{"name":"PATH","value":"C:/msys64/ucrt64/bin;${env:PATH}"}],
-    "preLaunchTask":"CloudIndex: build", "externalConsole":false
-  }]
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug CloudIndex (macOS)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/macos-debug/bin/cloudindex_visualizer.app/Contents/MacOS/cloudindex_visualizer",
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "preLaunchTask": "CloudIndex: build"
+    },
+    {
+      "name": "Debug CloudIndex (Windows)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/bin/cloudindex_visualizer.exe",
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "stopAtEntry": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "C:/msys64/ucrt64/bin;${env:PATH}"
+        }
+      ],
+      "preLaunchTask": "CloudIndex: build",
+      "externalConsole": false
+    },
+    {
+      "name": "Debug CloudIndex 3D (macOS)",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/macos-debug/bin/cloudindex_visualizer_3d.app/Contents/MacOS/cloudindex_visualizer_3d",
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "preLaunchTask": "CloudIndex: build"
+    },
+    {
+      "name": "Debug CloudIndex 3D (Windows)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/bin/cloudindex_visualizer_3d.exe",
+      "cwd": "${workspaceFolder}",
+      "args": [],
+      "stopAtEntry": false,
+      "MIMode": "gdb",
+      "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "C:/msys64/ucrt64/bin;${env:PATH}"
+        }
+      ],
+      "preLaunchTask": "CloudIndex: build",
+      "externalConsole": false
+    }
+  ]
 }

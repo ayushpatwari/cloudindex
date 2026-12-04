@@ -23,3 +23,5 @@ jobs:
         run: build/bin/cloudindex_benchmarks --benchmark_min_time=0.01s
       - if: matrix.mode == 'release'
         run: xvfb-run -a build/bin/cloudindex_visualizer --smoke-test
+      - if: matrix.mode == 'release'
+        run: xvfb-run -a build/bin/cloudindex_visualizer_3d --smoke-test

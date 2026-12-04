@@ -1,5 +1,5 @@
 {
-  "cmake.cmakePath": "${workspaceFolder}/.tools/cmake/bin/cmake.exe",
+  "cmake.cmakePath": "${workspaceFolder}/.tools/cmake/bin/cmake",
   "cmake.useCMakePresets": "always",
   "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools"
 }

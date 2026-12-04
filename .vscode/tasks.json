@@ -1,8 +1,88 @@
 {
   "version": "2.0.0",
   "tasks": [
-    {"label":"CloudIndex: configure", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/cmake.exe", "args":["--preset","windows-debug"], "options":{"cwd":"${workspaceFolder}"}, "problemMatcher":[]},
-    {"label":"CloudIndex: build", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/cmake.exe", "args":["--build","--preset","windows-debug","--parallel","4"], "options":{"cwd":"${workspaceFolder}"}, "dependsOn":"CloudIndex: configure", "problemMatcher":["$gcc"], "group":{"kind":"build","isDefault":true}},
-    {"label":"CloudIndex: test", "type":"process", "command":"${workspaceFolder}/.tools/cmake/bin/ctest.exe", "args":["--preset","windows-debug"], "options":{"cwd":"${workspaceFolder}","env":{"PATH":"C:/msys64/ucrt64/bin;${env:PATH}"}}, "dependsOn":"CloudIndex: build", "problemMatcher":[]}
+    {
+      "label": "CloudIndex: configure",
+      "type": "process",
+      "command": "${workspaceFolder}/.tools/cmake/bin/cmake.exe",
+      "args": [
+        "--preset",
+        "windows-debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "osx": {
+        "command": "${workspaceFolder}/.tools/cmake/bin/cmake",
+        "args": [
+          "--preset",
+          "macos-debug"
+        ]
+      }
+    },
+    {
+      "label": "CloudIndex: build",
+      "type": "process",
+      "command": "${workspaceFolder}/.tools/cmake/bin/cmake.exe",
+      "args": [
+        "--build",
+        "--preset",
+        "windows-debug",
+        "--parallel",
+        "4"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "dependsOn": "CloudIndex: configure",
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "osx": {
+        "command": "${workspaceFolder}/.tools/cmake/bin/cmake",
+        "args": [
+          "--build",
+          "--preset",
+          "macos-debug",
+          "--parallel",
+          "4"
+        ]
+      }
+    },
+    {
+      "label": "CloudIndex: test",
+      "type": "process",
+      "command": "${workspaceFolder}/.tools/cmake/bin/ctest.exe",
+      "args": [
+        "--preset",
+        "windows-debug"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "C:/msys64/ucrt64/bin;${env:PATH}"
+        }
+      },
+      "dependsOn": "CloudIndex: build",
+      "problemMatcher": [],
+      "osx": {
+        "command": "${workspaceFolder}/.tools/cmake/bin/ctest",
+        "args": [
+          "--preset",
+          "macos-debug"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "PATH": "${env:PATH}"
+          }
+        }
+      }
+    }
   ]
 }

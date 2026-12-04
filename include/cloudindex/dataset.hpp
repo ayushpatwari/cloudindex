@@ -1,5 +1,5 @@
 #pragma once
-#include "point2d.hpp"
+#include "point.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -9,7 +9,8 @@
 
 namespace cloudindex
 {
-    inline std::vector<Point2d> generate_uniform_points(
+    template<std::size_t Dimensions>
+    inline std::vector<Point<Dimensions>> generate_uniform_points(
         std::size_t count,
         double min_coordinate,
         double max_coordinate,
@@ -23,14 +24,23 @@ namespace cloudindex
 
         std::mt19937 engine(seed);
         std::uniform_real_distribution<double> distribution(min_coordinate, max_coordinate);
-        std::vector<Point2d> points;
+        std::vector<Point<Dimensions>> points;
         points.reserve(count);
 
         for (std::size_t i = 0; i < count; i++)
         {
-            points.push_back(Point2d{distribution(engine), distribution(engine)});
+            Point<Dimensions> point;
+            for (std::size_t axis = 0; axis < Dimensions; ++axis)
+                point[axis] = distribution(engine);
+            points.push_back(point);
         }
 
         return points;
     }
+    inline std::vector<Point2d> generate_uniform_points(
+        std::size_t count, double min_coordinate, double max_coordinate, unsigned int seed)
+    {
+        return generate_uniform_points<2>(count, min_coordinate, max_coordinate, seed);
+    }
+
 }

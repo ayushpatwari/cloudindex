@@ -1,9 +1,9 @@
 #pragma once
 
-#include "point2d.hpp"
-#include "distance.hpp"
+#include "point.hpp"
+#include "search_result.hpp"
+#include "box.hpp"
 
-#include <optional>
 #include <cstddef>
 #include <span>
 #include <vector>
@@ -13,35 +13,20 @@
 
 namespace cloudindex
 {
-    struct Nearest {
-        std::optional<std::size_t> point;
-        std::size_t evaluations = 0;
-    };
-
-    struct RadiusResult{
-        std::vector<std::size_t> points;
-        std::size_t evaluations = 0;
-    };
-
-    struct KNearestResult {
-        std::vector<std::size_t> points;
-        std::size_t evaluations = 0;
-    };
-
-    inline Nearest nearest_neighbor(
-        std::span<const Point2d> points,
-        const Point2d& query
+    template<std::size_t Dimensions>
+    inline SearchResult nearest_neighbor(
+        std::span<const Point<Dimensions>> points,
+        const Point<Dimensions>& query
     )
     {
-        if (points.empty()) return Nearest{std::nullopt};
+        SearchResult result;
+        if (points.empty()) return result;
 
         std::size_t closestIndex = 0;
-        double closestDistance = squared_distance(points[0], query);
-        std::size_t evaluations = 1;
+        double closestDistance = result.stats.evaluate_distance(points[0], query);
         for (std::size_t i = 1; i < points.size(); i++)
         {
-            const double distance = squared_distance(points[i], query);
-            evaluations++;
+            const double distance = result.stats.evaluate_distance(points[i], query);
 
             if (distance < closestDistance)
             {
@@ -50,12 +35,14 @@ namespace cloudindex
             }
         }
 
-        return Nearest{closestIndex, evaluations};
+        result.points.push_back(closestIndex);
+        return result;
     }
 
-    inline RadiusResult radius_search(
-        std::span<const Point2d> points,
-        const Point2d& query,
+    template<std::size_t Dimensions>
+    inline SearchResult radius_search(
+        std::span<const Point<Dimensions>> points,
+        const Point<Dimensions>& query,
         double radius
     )
     {
@@ -63,26 +50,26 @@ namespace cloudindex
             throw std::invalid_argument("Radius must be legal");
 
         const double radiusSquared = radius * radius;
-        RadiusResult result;
+        SearchResult result;
 
         for (std::size_t i = 0; i < points.size(); i++)
         {
-            const double distance = squared_distance(points[i], query);
+            const double distance = result.stats.evaluate_distance(points[i], query);
             if (distance <= radiusSquared)
                 result.points.push_back(i);
         }
 
-        result.evaluations = points.size();
         return result;
     }
 
-    inline KNearestResult k_nearest_neighbors(
-        std::span<const Point2d> points,
-        const Point2d& query,
+    template<std::size_t Dimensions>
+    inline SearchResult k_nearest_neighbors(
+        std::span<const Point<Dimensions>> points,
+        const Point<Dimensions>& query,
         std::size_t k
     )
     {
-        KNearestResult result;
+        SearchResult result;
         if (points.empty() || k == 0)
             return result;
 
@@ -104,8 +91,7 @@ namespace cloudindex
         std::priority_queue candidates(compare, std::vector<Candidate>{});
         for (std::size_t i = 0; i < points.size(); ++i)
         {
-            const Candidate candidate{squared_distance(points[i], query), i};
-            ++result.evaluations;
+            const Candidate candidate{result.stats.evaluate_distance(points[i], query), i};
             if (candidates.size() < limit)
                 candidates.push(candidate);
             else if (compare(candidate, candidates.top()))
@@ -124,4 +110,39 @@ namespace cloudindex
         std::reverse(result.points.begin(), result.points.end());
         return result;
     }
+    template<std::size_t Dimensions>
+    inline SearchResult range_search(std::span<const Point<Dimensions>> points, const Box<Dimensions>& bounds)
+    {
+        validate_box(bounds);
+        SearchResult result;
+        for (std::size_t i = 0; i < points.size(); ++i)
+        {
+            ++result.stats.point_checks;
+            const auto& point = points[i];
+            if (box_contains(bounds, point))
+                result.points.push_back(i);
+        }
+        return result;
+    }
+
+    // Compatibility overloads forward to the single dimension-generic implementation.
+
+    inline SearchResult nearest_neighbor(std::span<const Point2d> points, const Point2d& query)
+    { return nearest_neighbor<2>(points, query); }
+    inline SearchResult radius_search(std::span<const Point2d> points, const Point2d& query, double radius)
+    { return radius_search<2>(points, query, radius); }
+    inline SearchResult k_nearest_neighbors(std::span<const Point2d> points, const Point2d& query, std::size_t k)
+    { return k_nearest_neighbors<2>(points, query, k); }
+    inline SearchResult range_search(std::span<const Point2d> points, const Box2d& bounds)
+    { return range_search<2>(points, bounds); }
+
+    inline SearchResult nearest_neighbor(std::span<const Point3d> points, const Point3d& query)
+    { return nearest_neighbor<3>(points, query); }
+    inline SearchResult radius_search(std::span<const Point3d> points, const Point3d& query, double radius)
+    { return radius_search<3>(points, query, radius); }
+    inline SearchResult k_nearest_neighbors(std::span<const Point3d> points, const Point3d& query, std::size_t k)
+    { return k_nearest_neighbors<3>(points, query, k); }
+    inline SearchResult range_search(std::span<const Point3d> points, const Box3d& bounds)
+    { return range_search<3>(points, bounds); }
+
 }

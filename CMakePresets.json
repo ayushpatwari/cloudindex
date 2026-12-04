@@ -1,11 +1,137 @@
 {
-  "version":6,
-  "cmakeMinimumRequired":{"major":3,"minor":28,"patch":0},
-  "configurePresets":[
-    {"name":"windows-debug","generator":"MinGW Makefiles","binaryDir":"${sourceDir}/build/debug","cacheVariables":{"CMAKE_BUILD_TYPE":"Debug","CMAKE_CXX_COMPILER":"C:/msys64/ucrt64/bin/g++.exe","CMAKE_MAKE_PROGRAM":"C:/msys64/ucrt64/bin/mingw32-make.exe","CMAKE_EXPORT_COMPILE_COMMANDS":true},"environment":{"PATH":"C:/msys64/ucrt64/bin;$penv{PATH}"}},
-    {"name":"windows-release","inherits":"windows-debug","binaryDir":"${sourceDir}/build/release","cacheVariables":{"CMAKE_BUILD_TYPE":"Release"}},
-    {"name":"windows-headless","inherits":"windows-debug","binaryDir":"${sourceDir}/build/headless","cacheVariables":{"CLOUDINDEX_BUILD_VISUALIZER":false,"CLOUDINDEX_BUILD_BENCHMARKS":false}}
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-debug",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build/debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "C:/msys64/ucrt64/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "C:/msys64/ucrt64/bin/mingw32-make.exe",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      },
+      "environment": {
+        "PATH": "C:/msys64/ucrt64/bin;$penv{PATH}"
+      }
+    },
+    {
+      "name": "windows-release",
+      "inherits": "windows-debug",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "windows-headless",
+      "inherits": "windows-debug",
+      "binaryDir": "${sourceDir}/build/headless",
+      "cacheVariables": {
+        "CLOUDINDEX_BUILD_VISUALIZER": false,
+        "CLOUDINDEX_BUILD_BENCHMARKS": false
+      }
+    },
+    {
+      "name": "macos-debug",
+      "displayName": "macOS Debug (Apple Clang)",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build/macos-debug",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": true
+      }
+    },
+    {
+      "name": "macos-release",
+      "inherits": "macos-debug",
+      "binaryDir": "${sourceDir}/build/macos-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "macos-headless",
+      "inherits": "macos-debug",
+      "binaryDir": "${sourceDir}/build/macos-headless",
+      "cacheVariables": {
+        "CLOUDINDEX_BUILD_VISUALIZER": false,
+        "CLOUDINDEX_BUILD_BENCHMARKS": false
+      }
+    }
   ],
-  "buildPresets":[{"name":"windows-debug","configurePreset":"windows-debug"},{"name":"windows-release","configurePreset":"windows-release"},{"name":"windows-headless","configurePreset":"windows-headless"}],
-  "testPresets":[{"name":"windows-debug","configurePreset":"windows-debug","output":{"outputOnFailure":true}},{"name":"windows-headless","configurePreset":"windows-headless","output":{"outputOnFailure":true}}]
+  "buildPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug"
+    },
+    {
+      "name": "windows-release",
+      "configurePreset": "windows-release"
+    },
+    {
+      "name": "windows-headless",
+      "configurePreset": "windows-headless"
+    },
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug"
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release"
+    },
+    {
+      "name": "macos-headless",
+      "configurePreset": "macos-headless"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "windows-debug",
+      "configurePreset": "windows-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "windows-headless",
+      "configurePreset": "windows-headless",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-debug",
+      "configurePreset": "macos-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-release",
+      "configurePreset": "macos-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "macos-headless",
+      "configurePreset": "macos-headless",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
 }
