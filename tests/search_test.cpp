@@ -143,7 +143,7 @@ TEST(KDTreeSearch, MatchesBruteForceForSeededCloudsAndExactMatches)
             EXPECT_EQ(result.points, brute.points);
             EXPECT_EQ(brute.stats.distance_evaluations, points.size());
             EXPECT_LE(result.stats.distance_evaluations, points.size());
-            if (!points.empty()) EXPECT_GT(result.stats.distance_evaluations, 0u);
+            if (!points.empty()) { EXPECT_GT(result.stats.distance_evaluations, 0u); }
         };
         for (int i = 0; i < 50; ++i)
             verify({distribution(engine), distribution(engine)});
@@ -242,7 +242,7 @@ TEST(KDTreeRadius, MatchesBruteForceAcrossSeededCloudsAndRadii)
                 std::sort(result.points.begin(), result.points.end());
                 EXPECT_EQ(result.points, brute.points);
                 EXPECT_LE(result.stats.distance_evaluations, count);
-                if (count > 0) EXPECT_GT(result.stats.distance_evaluations, 0u);
+                if (count > 0) { EXPECT_GT(result.stats.distance_evaluations, 0u); }
             }
         }
     }

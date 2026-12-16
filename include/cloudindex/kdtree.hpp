@@ -25,6 +25,7 @@ namespace cloudindex
         static_assert(Dimensions > 0);
         public:
             void build(std::span<const Point<Dimensions>> points);
+            std::size_t insert(const Point<Dimensions>& point);
             const KDNode* root() const;
             SearchResult nearest_neighbor(const Point<Dimensions>& query) const;
             SearchResult radius_search(const Point<Dimensions>& query, double radius) const;

@@ -22,6 +22,14 @@ jobs:
       - if: matrix.mode == 'release'
         run: build/bin/cloudindex_benchmarks --benchmark_min_time=0.01s
       - if: matrix.mode == 'release'
+        run: |
+          build/bin/cloudindex_profile_3d 10000 uniform
+          build/bin/cloudindex_profile_3d 10000 clustered
+          cmake --install build --prefix "$RUNNER_TEMP/cloudindex"
+          cmake -S examples -B consumer -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/cloudindex"
+          cmake --build consumer
+          consumer/cloudindex_example
+      - if: matrix.mode == 'release'
         run: xvfb-run -a build/bin/cloudindex_visualizer --smoke-test
       - if: matrix.mode == 'release'
         run: xvfb-run -a build/bin/cloudindex_visualizer_3d --smoke-test

@@ -1,6 +1,8 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
+#include <queue>
 #include <numeric>
 #include <stdexcept>
 #include <utility>
@@ -125,11 +127,10 @@ void OrthantTree<Dimensions>::subdivide(OrthantNode<Dimensions>& node, std::size
             else bounds.max[axis] = middle[axis];
         }
     }
+    for (const auto index : node.indices)
+        insert(*children[child_index(node, points_[index])], index, depth + 1);
     node.children = std::move(children);
-    auto previous_indices = std::move(node.indices);
     node.indices.clear();
-    for (const auto index : previous_indices)
-        insert(*node.children[child_index(node, points_[index])], index, depth + 1);
 }
 
 template<std::size_t Dimensions>
@@ -156,5 +157,112 @@ void OrthantTree<Dimensions>::search_range(const OrthantNode<Dimensions>* node,
         return;
     }
     for (const auto& child : node->children) search_range(child.get(), bounds, result);
+}
+template<std::size_t Dimensions>
+std::size_t OrthantTree<Dimensions>::insert(const Point<Dimensions>& point)
+{
+    if (!root_) throw std::logic_error("Build the tree with root bounds before inserting");
+    if (!box_contains(root_->bounds, point))
+        throw std::invalid_argument("Inserted point must be finite and inside the root bounds");
+    const auto index = points_.size();
+    points_.push_back(point);
+    try { insert(*root_, index, 0); }
+    catch (...) { points_.pop_back(); throw; }
+    return index;
+}
+
+namespace detail
+{
+template<std::size_t D>
+double box_distance_squared(const Box<D>& box, const Point<D>& query)
+{
+    double squared = 0;
+    for (std::size_t axis = 0; axis < D; ++axis)
+    {
+        const double delta = query[axis] - std::clamp(query[axis], box.min[axis], box.max[axis]);
+        squared += delta * delta;
+    }
+    return squared;
+}
+
+template<std::size_t D, typename Limit, typename Visit>
+void visit_near(const OrthantNode<D>* node, const Point<D>& query,
+                const Limit& limit, const Visit& visit)
+{
+    if (!node || box_distance_squared(node->bounds, query) > limit()) return;
+    if (node->is_leaf())
+    {
+        for (const auto index : node->indices) visit(index);
+        return;
+    }
+    using Child = std::pair<double, std::size_t>;
+    std::array<Child, OrthantNode<D>::child_count> ordered;
+    for (std::size_t i = 0; i < ordered.size(); ++i)
+        ordered[i] = {box_distance_squared(node->children[i]->bounds, query), i};
+    std::sort(ordered.begin(), ordered.end());
+    for (const auto& [distance, i] : ordered)
+    {
+        if (distance > limit()) break;
+        visit_near(node->children[i].get(), query, limit, visit);
+    }
+}
+
+template<std::size_t D>
+void validate_query(const Point<D>& query)
+{
+    for (std::size_t axis = 0; axis < D; ++axis)
+        if (!std::isfinite(query[axis])) throw std::invalid_argument("Query must be finite");
+}
+}
+
+template<std::size_t D>
+SearchResult OrthantTree<D>::nearest_neighbor(const Point<D>& query) const
+{
+    return k_nearest_neighbors(query, 1);
+}
+
+template<std::size_t D>
+SearchResult OrthantTree<D>::k_nearest_neighbors(const Point<D>& query, std::size_t k) const
+{
+    detail::validate_query(query);
+    SearchResult result;
+    if (k == 0 || points_.empty()) return result;
+    using Candidate = std::pair<double, std::size_t>;
+    std::priority_queue<Candidate> nearest;
+    const auto limit = [&] {
+        return nearest.size() < k ? std::numeric_limits<double>::infinity() : nearest.top().first;
+    };
+    detail::visit_near(root_.get(), query, limit, [&](std::size_t index) {
+        const Candidate candidate{result.stats.evaluate_distance(points_[index], query), index};
+        if (nearest.size() < k) nearest.push(candidate);
+        else if (candidate < nearest.top())
+        {
+            nearest.pop();
+            nearest.push(candidate);
+        }
+    });
+    result.points.resize(nearest.size());
+    for (auto it = result.points.rbegin(); it != result.points.rend(); ++it)
+    {
+        *it = nearest.top().second;
+        nearest.pop();
+    }
+    return result;
+}
+
+template<std::size_t D>
+SearchResult OrthantTree<D>::radius_search(const Point<D>& query, double radius) const
+{
+    detail::validate_query(query);
+    if (!std::isfinite(radius) || radius < 0)
+        throw std::invalid_argument("Radius must be finite and nonnegative");
+    SearchResult result;
+    const double squared = radius * radius;
+    detail::visit_near(root_.get(), query, [&] { return squared; }, [&](std::size_t index) {
+        if (result.stats.evaluate_distance(points_[index], query) <= squared)
+            result.points.push_back(index);
+    });
+    std::sort(result.points.begin(), result.points.end());
+    return result;
 }
 } // namespace cloudindex

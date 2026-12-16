@@ -225,7 +225,7 @@ summarize repetitions, not per-query P95/P99 latency. Fixed seeds reproduce inpu
 on the same standard-library platform; floating-point random distributions can
 differ between libraries. Use Release builds with other heavy applications idle.
 These are 2D workloads up to 100,000 points; million-point, memory, and latency
-percentile studies remain future work.
+percentile measurements are available in the 3D profiler below.
 
 ## Shared 2D and 3D templates
 
@@ -260,8 +260,7 @@ instantiates dimensions 2 and 3 into the core library. The splitting axis is
 `depth % Dimensions`; box validation/containment and distance computation loop
 across all axes. A 4D regression case exercises the same generic implementation.
 The new dimensional tests also cover z-only separation, XYZ partitions, ties,
-boundaries, counters, and 3D agreement with brute force. The current visualizer
-and benchmark workloads remain 2D; 3D rendering is future work. QuadTree and
+boundaries, counters, and 3D agreement with brute force. Search benchmarks currently use 2D workloads. The project has separate 2D and 3D viewers. QuadTree and
 Octree now share the orthant-tree implementation described below.
 
 ## Shared quadtree / octree templates and forwarding headers
@@ -289,9 +288,7 @@ auto result = tree.range_search({{-10, -10, -10}, {10, 10, 10}});
 
 All previous quadtree methods remain available through their original names.
 Octree range searches include touching faces/edges/corners and count containment
-checks rather than distance evaluations. Octree nearest/radius/k-nearest APIs
-are separate future work. The separate 3D viewer currently renders the point cloud;
-query overlays are the next milestone.
+checks rather than distance evaluations. Octree nearest, radius, and k-nearest searches use point-to-cell distance bounds. The separate 3D viewer displays octree leaf cells and runs interactive box queries.
 
 ## Quadtree visualization
 
@@ -325,23 +322,16 @@ the existing tree. Queries can extend outside the root rectangle.
 invalid inputs, extreme and degenerate bounds, duplicates, inclusive range
 queries, counters, and 1,500 seeded comparisons against brute force.
 
-## Roadmap and learning agreement
+## Project status
 
-1. Environment and minimal window (current setup).
-2. Point representation, then distances, deterministic datasets, and drawing points.
-3. Brute-force nearest, k-nearest, and radius queries; mouse queries and timing.
-4. KD-tree construction, partitions, then pruned searches checked against brute force.
-5. Quadtree insertion and range queries with configurable depth and capacity.
-6. Generic 2D/3D representations, octree, CSV and KITTI loading.
-7. Reproducible benchmarks across distributions and sizes, latency percentiles, memory,
-   contiguous layouts, profiling and eventually parallel batches.
-8. Reusable API, examples, documentation, and possible RaySense integration.
-
-Million-point support and speedups are goals, not measured achievements. Measure build
-cost separately from query cost; verify exact search results before optimizing.
-The learner writes all algorithms. Mentoring proceeds one assignment at a time with
-review and tests before advancing. Start with docs/first-assignment.md.
-
+- [x] C++20 core, CMake presets, tests, and 2D/3D visualizers.
+- [x] Deterministic uniform and configurable Gaussian-cluster datasets.
+- [x] Brute force and KD-tree nearest, k-nearest, radius, and box queries.
+- [x] Quadtree/octree box and distance queries with insertion in fixed bounds.
+- [x] Interactive partitions and queries, XYZ CSV, and KITTI Velodyne import.
+- [x] 2D benchmarks, 3D build and query profiling, and million-point checks.
+- [x] Pointer versus contiguous range traversal and serial/parallel experiments.
+- [x] Installable CMake package, consumer example, and CI coverage.
 
 ## 3D point-cloud viewer
 
@@ -360,4 +350,118 @@ and G to toggle the grid. Use [ / ] or the sidebar buttons to select 100,
 
 The CMake target is `cloudindex_visualizer_3d`; Windows builds produce
 `cloudindex_visualizer_3d.exe`. The existing 2D viewer remains a separate target.
-Octree cell outlines and interactive 3D box queries are the next step.
+Press **V** to toggle octree leaf outlines. The inspector shows the leaf count,
+leaf capacity, and actual versus configured maximum depth.
+
+The orange box shows an inclusive octree range query. Matching points are orange,
+and the inspector reports the match count, point containment checks, center, and
+side length. The box stays aligned to world axes as the camera orbits.
+
+| Control | Action |
+| --- | --- |
+| B | Show or hide the query and its highlights |
+| A / D | Move along negative / positive X |
+| S / W | Move along negative / positive Y |
+| Q / E | Move along negative / positive Z |
+| J / U | Shrink / grow the box |
+| Home | Reset to the origin and an 80-unit side length |
+
+Changing point count rebuilds the octree and reruns the query for the current box.
+On Windows, build with `scripts/dev.ps1 build` and run
+`build/debug/bin/cloudindex_visualizer_3d.exe` with the MSYS2 UCRT64 bin directory
+on your PATH.
+
+
+### Load an XYZ CSV
+
+Pass `--csv <path>` to the 3D viewer. For example, from PowerShell with the
+MSYS2 UCRT64 runtime on PATH:
+
+```powershell
+.\build\debug\bin\cloudindex_visualizer_3d.exe --csv "C:\data\cloud.csv"
+```
+
+```csv
+x,y,z
+1024,2048,50
+1030,2050,55
+```
+
+The loader accepts whitespace around fields and supports signed decimal and
+scientific notation. Each data row must contain three finite numbers. A
+header-only file opens an empty viewer. Malformed rows report their line number.
+The viewer fits the cloud to its scene while the octree retains the original
+coordinates. The inspector's box center and side length use fitted view units
+for CSV imports. Point count controls are available for the seeded cloud.
+
+
+### KITTI and clustered datasets
+
+```powershell
+.\build\debug\bin\cloudindex_visualizer_3d.exe --kitti "C:\data\0000000000.bin"
+.\build\debug\bin\cloudindex_visualizer_3d.exe --clustered
+```
+
+The KITTI loader accepts one Velodyne scan as little-endian XYZ and reflectance
+float32 records. Reflectance controls point brightness. The loader reports
+partial records and rejects nonfinite values. The overlay and box controls work
+in fitted view coordinates for both modes. [KITTI raw data and devkit](https://www.cvlibs.net/datasets/kitti/raw_data.php)
+
+The generic `generate_clustered_points<D>` function accepts centers, Gaussian
+deviation, sample count, and seed. The viewer uses three fixed centers.
+
+### Insertion and parallel queries
+
+Build a quadtree or octree with root bounds before inserting. `insert(point)`
+returns a stable index and rejects points outside those bounds. Use `build` to
+change the bounds. KD-tree insertion rebuilds the balanced tree and preserves
+the original indices. Quadtree and octree nearest queries prune by minimum
+distance to a cell. Ties use the smaller original index.
+
+`query_batch<D>(queries, callable, workers)` preserves input order and
+propagates worker exceptions. The callable and any captured index must allow
+concurrent reads. A worker count of one runs serially.
+
+### Release profiling
+
+Run `cloudindex_profile_3d 1000000 uniform` and
+`cloudindex_profile_3d 1000000 clustered` from the Release output directory.
+Use 1,000, 10,000, and 100,000 points for smaller workloads. The profiler uses
+fixed seeds, checks 32 nearest and 32 box results against brute force per run,
+and measures 512 queries. The contiguous layout is a profiler experiment. Peak
+RSS includes the cloud, both indexes, the flat copy, and process overhead.
+
+One Windows x64 Release run per distribution used GCC 14.2. Times are observed
+wall-clock microseconds for queries and milliseconds for build and batch.
+
+| Workload | Uniform | Clustered |
+| --- | ---: | ---: |
+| Octree build (ms) | 271.7 | 256.3 |
+| KD-tree build (ms) | 268.4 | 256.4 |
+| Brute-force nearest p50/p95/p99 (탎) | 1104.5 / 1536.6 / 1762.3 | 1126.3 / 1517.6 / 1688.5 |
+| Octree nearest p50/p95/p99 (탎) | 2.2 / 4.7 / 6.2 | 1.9 / 4.0 / 5.3 |
+| Pointer octree box p50/p95/p99 (탎) | 6.6 / 9.0 / 13.5 | 15.0 / 166.2 / 243.1 |
+| Contiguous octree box p50/p95/p99 (탎) | 4.9 / 8.0 / 12.1 | 9.3 / 86.9 / 122.6 |
+| Serial / four-worker nearest batch (ms) | 0.45 / 0.88 | 0.70 / 0.82 |
+| Peak process RSS (MiB) | 225.6 | 193.2 |
+
+The layout experiment measures traversal time. Hardware cache-miss counters
+were unavailable for this run. Thread creation is included in the batch time.
+
+### Install and use the library
+
+From a shell with CMake and a C++20 compiler:
+
+```text
+cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCLOUDINDEX_BUILD_VISUALIZER=OFF -DCLOUDINDEX_BUILD_BENCHMARKS=OFF
+cmake --build build/package
+cmake --install build/package --prefix build/install
+cmake -S examples -B build/consumer -DCMAKE_PREFIX_PATH=build/install
+cmake --build build/consumer
+```
+
+Consumers use `find_package(CloudIndex CONFIG REQUIRED)` and link
+`CloudIndex::Core`. The installed library and headers have no SFML dependency.
+The standalone example builds an octree and runs a radius query. For a viewer
+demo, launch the clustered cloud, press V for leaf cells, and use A/D and J/U
+to move and resize the box. The existing license reserves all rights.

@@ -26,9 +26,37 @@ endif()
 
 # Compile learner-written core modules independently of the graphics layer.
 add_library(cloudindex_core STATIC src/core/kdtree.cpp
+        src/core/csv.cpp
+        src/core/kitti.cpp
         src/core/quadtree.cpp)
 add_library(CloudIndex::Core ALIAS cloudindex_core)
-target_include_directories(cloudindex_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
+include(GNUInstallDirs)
+find_package(Threads REQUIRED)
+target_include_directories(cloudindex_core PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+set_target_properties(cloudindex_core PROPERTIES EXPORT_NAME Core)
+target_link_libraries(cloudindex_core PUBLIC Threads::Threads)
+option(CLOUDINDEX_BUILD_EXAMPLES "Build the library example" OFF)
+if(CLOUDINDEX_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+
+include(CMakePackageConfigHelpers)
+set(cloudindex_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/CloudIndex")
+configure_package_config_file(cmake/CloudIndexConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/CloudIndexConfig.cmake"
+    INSTALL_DESTINATION "${cloudindex_package_dir}")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/CloudIndexConfigVersion.cmake"
+    VERSION ${PROJECT_VERSION} COMPATIBILITY SameMajorVersion)
+install(TARGETS cloudindex_core cloudindex_options EXPORT CloudIndexTargets
+    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}")
+install(DIRECTORY include/cloudindex DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+install(EXPORT CloudIndexTargets NAMESPACE CloudIndex::
+    DESTINATION "${cloudindex_package_dir}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/CloudIndexConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/CloudIndexConfigVersion.cmake"
+    DESTINATION "${cloudindex_package_dir}")
 target_link_libraries(cloudindex_core PUBLIC cloudindex_options)
 
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "Static dependencies")
@@ -83,6 +111,7 @@ if(BUILD_TESTING)
         tests/quadtree_test.cpp
         tests/dimensions_test.cpp
         tests/octree_test.cpp
+        tests/remaining_features_test.cpp
         tests/orbit_camera_test.cpp)
     target_include_directories(cloudindex_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/apps/visualizer3d")
     target_link_libraries(cloudindex_tests PRIVATE CloudIndex::Core GTest::gtest_main)
@@ -101,4 +130,9 @@ if(CLOUDINDEX_BUILD_BENCHMARKS)
     add_executable(cloudindex_benchmarks benchmarks/search_benchmark.cpp
             include/cloudindex/quadtree.hpp)
     target_link_libraries(cloudindex_benchmarks PRIVATE CloudIndex::Core benchmark::benchmark_main)
+    add_executable(cloudindex_profile_3d benchmarks/profile_3d.cpp)
+    target_link_libraries(cloudindex_profile_3d PRIVATE CloudIndex::Core)
+    if(WIN32)
+        target_link_libraries(cloudindex_profile_3d PRIVATE psapi)
+    endif()
 endif()

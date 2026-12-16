@@ -31,6 +31,10 @@ public:
     explicit OrthantTree(std::size_t leaf_capacity = 16, std::size_t max_depth = 20);
     void build(std::span<const Point<Dimensions>> points, const Box<Dimensions>& bounds);
     const OrthantNode<Dimensions>* root() const;
+    std::size_t insert(const Point<Dimensions>& point);
+    SearchResult nearest_neighbor(const Point<Dimensions>& query) const;
+    SearchResult k_nearest_neighbors(const Point<Dimensions>& query, std::size_t k) const;
+    SearchResult radius_search(const Point<Dimensions>& query, double radius) const;
     SearchResult range_search(const Box<Dimensions>& bounds) const;
 
 private:

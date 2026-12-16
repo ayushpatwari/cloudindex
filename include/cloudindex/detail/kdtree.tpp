@@ -8,14 +8,22 @@
 
 namespace cloudindex {
     template<std::size_t Dimensions>
+    std::size_t KDTreeT<Dimensions>::insert(const Point<Dimensions>& point)
+    {
+        auto updated = points_;
+        updated.push_back(point);
+        build(updated);
+        return updated.size() - 1;
+    }
+
+    template<std::size_t Dimensions>
     void KDTreeT<Dimensions>::build(std::span<const Point<Dimensions>> points) {
-        this->root_.reset();
-        this->points_.assign(points.begin(), points.end());
-
-        std::vector<std::size_t> indices(this->points_.size());
+        KDTreeT replacement;
+        replacement.points_.assign(points.begin(), points.end());
+        std::vector<std::size_t> indices(replacement.points_.size());
         std::iota(indices.begin(), indices.end(), std::size_t{0});
-
-        root_ = build_subtree(indices, 0, indices.size(), 0);
+        replacement.root_ = replacement.build_subtree(indices, 0, indices.size(), 0);
+        *this = std::move(replacement);
     }
 
     template<std::size_t Dimensions>

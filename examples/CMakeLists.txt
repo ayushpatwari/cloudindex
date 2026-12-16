@@ -1,0 +1,7 @@
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    cmake_minimum_required(VERSION 3.28)
+    project(CloudIndexExample LANGUAGES CXX)
+    find_package(CloudIndex CONFIG REQUIRED)
+endif()
+add_executable(cloudindex_example query.cpp)
+target_link_libraries(cloudindex_example PRIVATE CloudIndex::Core)
